@@ -209,16 +209,16 @@
 
     function updateRegionBadge() {
       const reg = getRegionInfo();
-      document.getElementById("regionBadge").innerText = `Accent: ${reg.label} (${reg.lang})`;
+      document.getElementById("regionBadge").innerText = "Accent: " + reg.label + " (" + reg.lang + ")";
     }
 
     function setFreq(name, num, el) {
-      currentFreq = `${name} (${num})`;
+      currentFreq = name + " (" + num + ")";
       document.querySelectorAll(".freq-btn").forEach(b => b.classList.remove("active"));
       el.classList.add("active");
       updateRegionBadge();
       playSquelch(650);
-      addLog("System", `Tuned to ${currentFreq} [${getRegionInfo().label} Accent]`);
+      addLog("System", "Tuned to " + currentFreq + " [" + getRegionInfo().label + " Accent]");
     }
 
     function setPhase(phase, el) {
@@ -226,15 +226,17 @@
       document.querySelectorAll(".phase-btn").forEach(b => b.classList.remove("active"));
       el.classList.add("active");
       updateRegionBadge();
-      addLog("System", `Flight phase: ${phase}`);
+      addLog("System", "Flight phase: " + phase);
     }
 
     async function fetchSimBrief() {
       const user = document.getElementById("simbriefUser").value.trim();
       if (!user) return alert("Enter your SimBrief username first.");
-      addLog("System", `Fetching SimBrief flight plan for ${user}...`);
+      addLog("System", "Fetching SimBrief flight plan for " + user + "...");
       try {
-        const res = await fetch(`https://simbrief.com{encodeURIComponent(user)}&json=1`);
+        const sbHost = "simbrief.com";
+        const sbUrl = "https://" + sbHost + "/api/xml.fetcher.php?username=" + encodeURIComponent(user) + "&json=1";
+        const res = await fetch(sbUrl);
         const data = await res.json();
         if (data.origin && data.destination) {
           document.getElementById("dep").value = data.origin.icao_code;
@@ -242,9 +244,9 @@
           document.getElementById("aircraft").value = data.aircraft.icaocode || "A320";
           const cs = (data.general.icao_airline || "") + (data.general.flight_number || "");
           if (cs) document.getElementById("callsign").value = cs;
-          routeDetails = `Runway ${data.origin.plan_rwy}, Cruise FL${Math.round(data.general.initial_altitude/100)}, Route: ${data.general.route}`;
+          routeDetails = "Runway " + data.origin.plan_rwy + ", Cruise FL" + Math.round(data.general.initial_altitude/100) + ", Route: " + data.general.route;
           updateRegionBadge();
-          addLog("System", `SimBrief loaded: ${data.origin.icao_code} to ${data.destination.icao_code}`);
+          addLog("System", "SimBrief loaded: " + data.origin.icao_code + " to " + data.destination.icao_code);
         } else {
           addLog("System", "Could not find a recent SimBrief flight plan for that username.");
         }
@@ -280,7 +282,7 @@
         handlePilotTransmission(transcript);
       };
       recognition.onerror = (e) => {
-        addLog("System", `Mic notice: ${e.error}. Try holding slightly longer or type below.`);
+        addLog("System", "Mic notice: " + e.error + ". Try holding slightly longer or type below.");
       };
     }
 
@@ -320,10 +322,10 @@
       const div = document.createElement("div");
       if (sender === "Pilot") {
         div.className = "msg-pilot";
-        div.innerText = `YOU: ${text}`;
+        div.innerText = "YOU: " + text;
       } else if (sender === "ATC") {
         div.className = "msg-atc";
-        div.innerText = `ATC: ${text}`;
+        div.innerText = "ATC: " + text;
       } else {
         div.className = "msg-sys";
         div.innerText = text;
@@ -344,20 +346,23 @@
       const aircraft = document.getElementById("aircraft").value;
       const reg = getRegionInfo();
 
-      const systemPrompt = `You are a realistic Air Traffic Controller for MSFS 2024 using ${reg.style} phraseology.
-Active Station: ${currentFreq} | Departure: ${dep} | Arrival: ${arr}.
-Pilot Callsign: ${callsign} | Aircraft: ${aircraft} | Current Flight Phase: ${currentPhase}.
-Flight Plan Info: ${routeDetails}.
-Rules:
-1. Reply strictly in realistic, concise ${reg.style} aviation radio phraseology (1 to 3 short sentences max).
-2. Always include the pilot's callsign.
-3. Use regional pressure terms (QNH in hectopascals for UK/Europe/India/Asia/Australia, Altimeter in inches for US/Canada).
-4. Do not use markdown, asterisks, or emojis—only plain spoken words.`;
+      const systemPrompt = "You are a realistic Air Traffic Controller for MSFS 2024 using " + reg.style + " phraseology.\n" +
+        "Active Station: " + currentFreq + " | Departure: " + dep + " | Arrival: " + arr + ".\n" +
+        "Pilot Callsign: " + callsign + " | Aircraft: " + aircraft + " | Current Flight Phase: " + currentPhase + ".\n" +
+        "Flight Plan Info: " + routeDetails + ".\n" +
+        "Rules:\n" +
+        "1. Reply strictly in realistic, concise " + reg.style + " aviation radio phraseology (1 to 3 short sentences max).\n" +
+        "2. Always include the pilot's callsign.\n" +
+        "3. Use regional pressure terms (QNH in hectopascals for UK/Europe/India/Asia/Australia, Altimeter in inches for US/Canada).\n" +
+        "4. Do not use markdown, asterisks, or emojis—only plain spoken words.";
 
       chatHistory.push({ role: "user", parts: [{ text: pilotText }] });
 
       try {
-        const response = await fetch(`https://googleapis.com{apiKey}`, {
+        const apiHost = "googleapis.com";
+        const apiUrl = "https://" + apiHost + "/v1beta/models/gemini-2.5-flash:generateContent?key=" + apiKey;
+
+        const response = await fetch(apiUrl, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
@@ -413,7 +418,7 @@ Rules:
     function testVoice() {
       const reg = getRegionInfo();
       const cs = document.getElementById("callsign").value || "Speedbird 24";
-      speakATC(`${cs}, ${currentFreq.split(" ")[0]} radio check, reading you five by five in ${reg.label}.`);
+      speakATC(cs + ", " + currentFreq.split(" ")[0] + " radio check, reading you five by five in " + reg.label + ".");
     }
 
     let padPressed = false;
